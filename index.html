@@ -8,25 +8,24 @@
 
 <!--
   ════════════════════════════════════════
-  HOW TO DEPLOY ON GITHUB PAGES:
-  1. Save this file as   index.html
-  2. Push to your GitHub repo
-  3. Go to repo Settings → Pages → Source: main branch / root
-  4. Your site will be live at  https://yourusername.github.io/reponame
+  DEPLOY: rename to index.html → push to GitHub → Settings → Pages → main/root
 
-  HOW FIREBASE SYNC WORKS:
-  - Every edit you make → saved to Firebase Firestore
-  - All devices (phone, laptop, anyone's link) update instantly
-  - No re-uploading needed after first deploy
+  FIREBASE STORAGE RULES (Firebase Console → Storage → Rules):
+  rules_version = '2';
+  service firebase.storage {
+    match /b/{bucket}/o {
+      match /{allPaths=**} {
+        allow read: if true;
+        allow write: if true;
+      }
+    }
+  }
 
-  FIRESTORE RULES (paste in Firebase Console → Firestore → Rules):
+  FIRESTORE RULES (Firebase Console → Firestore → Rules):
   rules_version = '2';
   service cloud.firestore {
     match /databases/{database}/documents {
-      match /portfolio/{docId} {
-        allow read: if true;
-        allow write: if request.auth == null;
-      }
+      match /{document=**} { allow read, write: if true; }
     }
   }
   ════════════════════════════════════════
@@ -39,8 +38,14 @@ html{scroll-behavior:smooth;}
 body{background:var(--off);color:var(--text);font-family:'Barlow',sans-serif;overflow-x:hidden;}
 
 /* BANNER */
-#syncBanner{position:fixed;top:72px;left:50%;transform:translateX(-50%);z-index:9998;background:#111;color:#fff;font-family:'Barlow Condensed',sans-serif;font-size:0.68rem;letter-spacing:2px;text-transform:uppercase;padding:8px 20px;border-radius:20px;opacity:0;pointer-events:none;transition:opacity 0.3s;white-space:nowrap;max-width:90vw;text-align:center;}
-#syncBanner.show{opacity:1;}#syncBanner.ok{background:var(--green);}#syncBanner.err{background:var(--red);}#syncBanner.info{background:#444;}
+#syncBanner{position:fixed;top:72px;left:50%;transform:translateX(-50%);z-index:9998;background:#111;color:#fff;font-family:'Barlow Condensed',sans-serif;font-size:0.68rem;letter-spacing:2px;text-transform:uppercase;padding:8px 20px;border-radius:20px;opacity:0;pointer-events:none;transition:opacity 0.3s;white-space:nowrap;max-width:92vw;text-align:center;}
+#syncBanner.show{opacity:1;}#syncBanner.ok{background:var(--green);}#syncBanner.err{background:var(--red);}#syncBanner.info{background:#555;}
+
+/* UPLOAD PROGRESS */
+#uploadProgress{position:fixed;bottom:6rem;right:1.6rem;z-index:9995;background:#111;color:#fff;font-family:'Barlow Condensed',sans-serif;font-size:0.7rem;letter-spacing:2px;text-transform:uppercase;padding:10px 18px;border-radius:10px;display:none;align-items:center;gap:10px;}
+#uploadProgress.show{display:flex;}
+.up-bar-wrap{width:120px;height:4px;background:#333;border-radius:2px;overflow:hidden;}
+.up-bar{height:100%;background:var(--green);width:0%;transition:width 0.3s;}
 
 /* LOGIN */
 #loginOverlay{position:fixed;inset:0;background:rgba(6,6,8,0.96);z-index:99999;display:flex;align-items:center;justify-content:center;opacity:0;pointer-events:none;transition:opacity 0.3s;backdrop-filter:blur(14px);}
@@ -54,7 +59,7 @@ body{background:var(--off);color:var(--text);font-family:'Barlow',sans-serif;ove
 .lbtn{width:100%;background:var(--blue);color:#fff;border:none;padding:13px;font-family:'Barlow Condensed',sans-serif;font-size:0.82rem;letter-spacing:3px;text-transform:uppercase;font-weight:700;cursor:pointer;border-radius:5px;transition:background 0.2s;}.lbtn:hover{background:#0055ee;}
 .lclose{position:absolute;top:1rem;right:1.2rem;background:none;border:none;font-size:1.3rem;cursor:pointer;color:var(--muted);}
 
-/* EDIT FAB */
+/* FAB */
 #editFab{position:fixed;bottom:1.6rem;right:1.6rem;z-index:9990;display:flex;flex-direction:column;align-items:flex-end;gap:8px;}
 .fab{display:flex;align-items:center;gap:7px;border:none;padding:12px 20px;border-radius:50px;cursor:pointer;font-family:'Barlow Condensed',sans-serif;font-size:0.76rem;letter-spacing:2px;text-transform:uppercase;font-weight:700;transition:all 0.2s;white-space:nowrap;}
 .fab-main{background:var(--blue);color:#fff;box-shadow:0 4px 18px rgba(26,107,255,0.4);}.fab-main:hover{background:#0055ee;transform:translateY(-2px);}.fab-main.active{background:var(--red);box-shadow:0 4px 18px rgba(232,0,26,0.4);}
@@ -102,6 +107,54 @@ nav{position:fixed;top:0;left:0;right:0;z-index:300;display:flex;justify-content
 .sarrow-wrap span{font-family:'Barlow Condensed',sans-serif;font-size:0.62rem;letter-spacing:4px;text-transform:uppercase;color:rgba(255,255,255,0.28);}
 .sarrow{width:22px;height:22px;border-right:1px solid rgba(255,255,255,0.28);border-bottom:1px solid rgba(255,255,255,0.28);transform:rotate(45deg);animation:sar 1.7s ease-in-out infinite;}
 @keyframes sar{0%,100%{transform:rotate(45deg)translate(0,0);opacity:.25;}50%{transform:rotate(45deg)translate(5px,5px);opacity:.8;}}
+
+/* ══ CAROUSEL SECTION ══ */
+.carousel-sec{background:var(--dark);padding:0;position:relative;overflow:hidden;}
+
+/* Featured / Hero image */
+.carousel-featured{position:relative;width:100%;height:70vh;min-height:480px;overflow:hidden;background:#111;}
+.carousel-featured img{width:100%;height:100%;object-fit:cover;display:block;transition:opacity 0.8s ease;}
+.carousel-featured-overlay{position:absolute;inset:0;background:linear-gradient(to top,rgba(6,6,8,0.92) 0%,rgba(6,6,8,0.2) 60%,transparent 100%);}
+.carousel-featured-text{position:absolute;bottom:3rem;left:3rem;right:3rem;z-index:2;}
+.cft-tag{font-family:'Barlow Condensed',sans-serif;font-size:0.72rem;letter-spacing:5px;text-transform:uppercase;color:var(--red);margin-bottom:0.6rem;display:flex;align-items:center;gap:10px;}
+.cft-tag::before{content:'';width:20px;height:2px;background:var(--red);}
+.cft-name{font-family:'Bebas Neue',sans-serif;font-size:clamp(2.5rem,6vw,5rem);letter-spacing:2px;color:#fff;line-height:1;margin-bottom:0.4rem;}
+.cft-role{font-family:'Barlow Condensed',sans-serif;font-size:0.9rem;letter-spacing:3px;text-transform:uppercase;color:rgba(255,255,255,0.55);font-weight:300;}
+.cft-caption{font-family:'Barlow Condensed',sans-serif;font-size:1rem;letter-spacing:1px;color:rgba(255,255,255,0.75);margin-top:0.5rem;font-weight:400;}
+
+/* placeholder when no image */
+.carousel-featured-placeholder{width:100%;height:100%;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:1rem;background:linear-gradient(135deg,#111,#1a1a2e);}
+.cfp-icon{font-size:4rem;opacity:0.3;}
+.cfp-text{font-family:'Barlow Condensed',sans-serif;font-size:0.8rem;letter-spacing:3px;text-transform:uppercase;color:rgba(255,255,255,0.3);}
+.carousel-featured-upload{position:absolute;bottom:1rem;right:1rem;background:rgba(232,0,26,0.85);color:#fff;border:none;font-family:'Barlow Condensed',sans-serif;font-size:0.62rem;letter-spacing:2px;text-transform:uppercase;padding:7px 14px;cursor:pointer;border-radius:4px;font-weight:700;z-index:5;display:none;transition:opacity 0.2s;}
+body.edit-mode .carousel-featured-upload{display:block;}
+.carousel-featured-upload:hover{opacity:0.9;}
+
+/* Thumbnail strip */
+.carousel-strip-wrap{position:relative;background:rgba(0,0,0,0.7);backdrop-filter:blur(10px);border-top:1px solid rgba(255,255,255,0.06);padding:1rem 0;overflow:hidden;}
+.carousel-strip{display:flex;gap:12px;padding:0 1.5rem;transition:transform 0.5s cubic-bezier(0.4,0,0.2,1);will-change:transform;}
+.carousel-thumb{width:140px;height:90px;flex-shrink:0;border-radius:4px;overflow:hidden;cursor:pointer;position:relative;border:2px solid transparent;transition:all 0.3s;}
+.carousel-thumb:hover{border-color:rgba(255,255,255,0.3);transform:translateY(-3px);}
+.carousel-thumb.active-thumb{border-color:var(--red);transform:translateY(-3px);}
+.carousel-thumb img{width:100%;height:100%;object-fit:cover;display:block;}
+.carousel-thumb-placeholder{width:100%;height:100%;background:#1a1a1a;display:flex;align-items:center;justify-content:center;font-size:1.5rem;color:#333;}
+.carousel-thumb-overlay{position:absolute;inset:0;background:rgba(0,0,0,0.4);display:flex;align-items:flex-end;padding:6px;}
+.carousel-thumb-label{font-family:'Barlow Condensed',sans-serif;font-size:0.58rem;letter-spacing:1px;text-transform:uppercase;color:rgba(255,255,255,0.8);line-height:1.2;overflow:hidden;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;}
+
+/* strip controls */
+.strip-btn{position:absolute;top:50%;transform:translateY(-50%);background:rgba(0,0,0,0.7);border:1px solid rgba(255,255,255,0.15);color:#fff;width:36px;height:36px;border-radius:50%;cursor:pointer;display:flex;align-items:center;justify-content:center;font-size:1rem;z-index:5;transition:all 0.2s;}.strip-btn:hover{background:var(--red);border-color:var(--red);}
+.strip-prev{left:0.5rem;}.strip-next{right:0.5rem;}
+
+/* add image button (edit mode only) */
+.carousel-add-btn{width:140px;height:90px;flex-shrink:0;border-radius:4px;border:2px dashed rgba(255,255,255,0.2);display:none;flex-direction:column;align-items:center;justify-content:center;cursor:pointer;gap:4px;transition:all 0.2s;background:transparent;}
+body.edit-mode .carousel-add-btn{display:flex;}
+.carousel-add-btn:hover{border-color:var(--red);}
+.cab-icon{font-size:1.5rem;color:rgba(255,255,255,0.3);}
+.cab-label{font-family:'Barlow Condensed',sans-serif;font-size:0.58rem;letter-spacing:2px;text-transform:uppercase;color:rgba(255,255,255,0.3);}
+
+/* carousel dots */
+.carousel-dots{display:flex;justify-content:center;gap:6px;padding:0.8rem 0 0.5rem;}
+.cdot{width:6px;height:6px;border-radius:50%;background:rgba(255,255,255,0.2);cursor:pointer;transition:all 0.3s;}.cdot.active{background:var(--red);width:18px;border-radius:3px;}
 
 /* SECTIONS */
 .sec-w{background:#fff;padding:7rem 3rem;}.sec-l{background:var(--off);padding:7rem 3rem;}
@@ -156,7 +209,7 @@ body.edit-mode .mgr-img-up{display:block;}
 .ct-add-btn{background:transparent;border:2px dashed var(--border);border-radius:6px;padding:12px;width:100%;font-family:'Barlow Condensed',sans-serif;font-size:0.7rem;letter-spacing:2px;text-transform:uppercase;color:var(--muted);cursor:pointer;transition:all 0.2s;display:none;margin-top:0.5rem;}
 body.edit-mode .ct-add-btn{display:block;}.ct-add-btn:hover{border-color:var(--purple);color:var(--purple);}
 
-/* WORLD/TABS */
+/* WORLD */
 .wtabs{display:flex;border-bottom:3px solid var(--border);margin-bottom:3rem;overflow-x:auto;}
 .wtab{font-family:'Barlow Condensed',sans-serif;font-size:0.8rem;letter-spacing:3px;text-transform:uppercase;padding:1rem 1.8rem;cursor:pointer;border:none;background:transparent;color:var(--muted);border-bottom:3px solid transparent;margin-bottom:-3px;white-space:nowrap;transition:all 0.2s;font-weight:700;}.wtab:hover{color:var(--text);}
 .wtab.ac{color:var(--blue);border-bottom-color:var(--blue);}.wtab.ao{color:var(--orange);border-bottom-color:var(--orange);}.wtab.ak{color:var(--green);border-bottom-color:var(--green);}
@@ -276,7 +329,7 @@ body.edit-mode .news-add{display:flex;}.news-add:hover{border-color:var(--blue);
 .modal-link{display:none;align-items:center;gap:6px;margin-top:1.5rem;font-family:'Barlow Condensed',sans-serif;font-size:0.72rem;letter-spacing:2px;text-transform:uppercase;color:var(--blue);text-decoration:none;font-weight:700;border-bottom:1px solid rgba(26,107,255,0.3);padding-bottom:2px;width:fit-content;}
 .modal-close{position:absolute;top:1rem;right:1rem;background:rgba(0,0,0,0.07);border:none;color:var(--text);width:34px;height:34px;display:flex;align-items:center;justify-content:center;cursor:pointer;font-size:1.1rem;z-index:10;border-radius:50%;transition:all 0.2s;}.modal-close:hover{background:var(--red);color:#fff;}
 
-/* EDIT FORM */
+/* EDIT FORMS */
 .edit-modal{position:fixed;inset:0;background:rgba(0,0,0,0.88);z-index:3000;display:flex;align-items:center;justify-content:center;padding:1.5rem;opacity:0;pointer-events:none;transition:opacity 0.3s;}
 .edit-modal.open{opacity:1;pointer-events:all;}
 .edit-box{background:#fff;border-radius:10px;width:100%;max-width:580px;max-height:90vh;overflow-y:auto;padding:2.5rem;position:relative;}
@@ -297,13 +350,14 @@ footer{background:var(--dark);padding:2rem 3rem;display:flex;justify-content:spa
 .fcopy{font-family:'Barlow Condensed',sans-serif;font-size:0.67rem;letter-spacing:2px;text-transform:uppercase;color:rgba(255,255,255,0.3);}
 .fi{opacity:0;transform:translateY(22px);transition:opacity 0.6s ease,transform 0.6s ease;}.fi.vis{opacity:1;transform:none;}
 
-@media(max-width:960px){nav{padding:1rem 1.2rem;}.nav-links{display:none;}.hero{padding:5rem 1.2rem 3.5rem;}.sec-w,.sec-l{padding:5rem 1.5rem;}.ag,.cg,.manager-grid{grid-template-columns:1fr;gap:3rem;}.rg{grid-template-columns:1fr 1fr;}.rg2{grid-template-columns:1fr 1fr;}.ach-grid,.news-grid,.goals-grid,.sports-stats{grid-template-columns:1fr 1fr;}.strip{padding:2rem 1.5rem;gap:1.5rem;}footer{padding:1.5rem;}.modal-body{padding:1.8rem 1.8rem 2.5rem;}}
-@media(max-width:580px){.rg,.rg2,.ach-grid,.news-grid,.goals-grid,.sports-stats{grid-template-columns:1fr;}.edit-box{padding:1.5rem;}}
+@media(max-width:960px){nav{padding:1rem 1.2rem;}.nav-links{display:none;}.hero{padding:5rem 1.2rem 3.5rem;}.sec-w,.sec-l{padding:5rem 1.5rem;}.ag,.cg,.manager-grid{grid-template-columns:1fr;gap:3rem;}.rg{grid-template-columns:1fr 1fr;}.rg2{grid-template-columns:1fr 1fr;}.ach-grid,.news-grid,.goals-grid,.sports-stats{grid-template-columns:1fr 1fr;}.strip{padding:2rem 1.5rem;gap:1.5rem;}footer{padding:1.5rem;}.modal-body{padding:1.8rem 1.8rem 2.5rem;}.carousel-featured-text{left:1.5rem;right:1.5rem;bottom:1.5rem;}}
+@media(max-width:580px){.rg,.rg2,.ach-grid,.news-grid,.goals-grid,.sports-stats{grid-template-columns:1fr;}.edit-box{padding:1.5rem;}.carousel-thumb{width:110px;height:72px;}}
 </style>
 </head>
 <body>
 
 <div id="syncBanner">Connecting to Firebase...</div>
+<div id="uploadProgress"><span id="uploadLabel">Uploading...</span><div class="up-bar-wrap"><div class="up-bar" id="upBar"></div></div></div>
 
 <div id="loginOverlay">
   <div class="lbox">
@@ -320,7 +374,7 @@ footer{background:var(--dark);padding:2rem 3rem;display:flex;justify-content:spa
 </div>
 
 <div id="editFab">
-  <div class="fab-hint">✏️ Click blue-outlined text · ✏️ on cards · 💾 saves to ALL devices</div>
+  <div class="fab-hint">✏️ Click blue text to edit · ✏️ on cards · 💾 saves everywhere</div>
   <button class="fab fab-logout" onclick="doLogout()">🔒 Logout</button>
   <button class="fab fab-save" onclick="manualSave()">💾 Save to All Devices</button>
   <button class="fab fab-main" id="fabBtn" onclick="fabClick()">✏️ &nbsp;Edit Mode</button>
@@ -330,6 +384,7 @@ footer{background:var(--dark);padding:2rem 3rem;display:flex;justify-content:spa
   <a href="#" class="nav-logo">P<span>.</span>VP</a>
   <ul class="nav-links">
     <li><a href="#about">About</a></li>
+    <li><a href="#gallery">Gallery</a></li>
     <li><a href="#manager">Sports Profile</a></li>
     <li><a href="#world">My World</a></li>
     <li><a href="#achievements">Achievements</a></li>
@@ -339,6 +394,7 @@ footer{background:var(--dark);padding:2rem 3rem;display:flex;justify-content:spa
   </ul>
 </nav>
 
+<!-- HERO -->
 <section class="hero" id="home">
   <canvas id="heroBgCanvas"></canvas>
   <div class="hero-overlay"></div>
@@ -363,13 +419,48 @@ footer{background:var(--dark);padding:2rem 3rem;display:flex;justify-content:spa
       <span class="hp hp-p editable" data-key="pill_10">Sports Manager</span>
     </div>
     <div class="hero-cta fi" style="transition-delay:.3s">
-      <a href="#achievements" class="btn btn-solid">My Achievements</a>
+      <a href="#gallery" class="btn btn-solid">View Gallery</a>
       <a href="#contact" class="btn btn-ghost">Get In Touch</a>
     </div>
   </div>
   <div class="sarrow-wrap"><span>Scroll</span><div class="sarrow"></div></div>
 </section>
 
+<!-- ══ PHOTO CAROUSEL — right after hero ══ -->
+<section class="carousel-sec" id="gallery">
+
+  <!-- Big featured image -->
+  <div class="carousel-featured" id="carouselFeatured">
+    <div class="carousel-featured-placeholder cfp" id="cfPlaceholder">
+      <div class="cfp-icon">📸</div>
+      <div class="cfp-text">Add your achievement photos using Edit Mode</div>
+    </div>
+    <div class="carousel-featured-overlay"></div>
+    <div class="carousel-featured-text" id="cft">
+      <div class="cft-tag">Achievement Spotlight</div>
+      <div class="cft-name editable" data-key="carousel_name">Pragatheeshwar V P</div>
+      <div class="cft-role editable" data-key="carousel_role">Cricketer · Student Leader · Karnataka</div>
+      <div class="cft-caption" id="cftCaption"></div>
+    </div>
+    <!-- Upload button (edit mode only) -->
+    <button class="carousel-featured-upload" onclick="document.getElementById('carouselFeaturedIn').click()">
+      ⭐ Set Main Featured Image
+    </button>
+    <input type="file" id="carouselFeaturedIn" accept="image/*" style="display:none" onchange="uploadCarouselFeatured(this)">
+  </div>
+
+  <!-- Thumbnail strip -->
+  <div class="carousel-strip-wrap">
+    <button class="strip-btn strip-prev" onclick="stripMove(-1)">‹</button>
+    <div class="carousel-strip" id="carouselStrip"></div>
+    <button class="strip-btn strip-next" onclick="stripMove(1)">›</button>
+  </div>
+
+  <!-- Dots indicator -->
+  <div class="carousel-dots" id="carouselDots"></div>
+</section>
+
+<!-- ABOUT -->
 <section class="sec-w" id="about">
 <div class="inner"><div class="ag">
   <div class="fi">
@@ -392,6 +483,7 @@ footer{background:var(--dark);padding:2rem 3rem;display:flex;justify-content:spa
 </div></div>
 </section>
 
+<!-- SPORTS PROFILE -->
 <section class="sec-l" id="manager">
 <div class="inner">
   <div class="stag stag-p fi">Sports &amp; Management</div>
@@ -401,7 +493,7 @@ footer{background:var(--dark);padding:2rem 3rem;display:flex;justify-content:spa
       <div class="manager-profile-card">
         <div class="mgr-img-zone" id="mgrImgZone">👤
           <button class="mgr-img-up" onclick="document.getElementById('mgrImgIn').click()">📸 Update Photo</button>
-          <input type="file" id="mgrImgIn" accept="image/*" style="display:none" onchange="uploadMgrImg(this)">
+          <input type="file" id="mgrImgIn" accept="image/*" style="display:none" onchange="uploadFileToStorage(this,'mgrImg',url=>{showMgrImg(url);saveNow();})">
         </div>
         <div class="mgr-meta">
           <div class="mgr-name editable" data-key="mgr_name">Pragatheeshwar V P</div>
@@ -440,6 +532,7 @@ footer{background:var(--dark);padding:2rem 3rem;display:flex;justify-content:spa
 </div>
 </section>
 
+<!-- TIMELINE EDIT -->
 <div class="edit-modal" id="timelineEditModal">
   <div class="edit-box">
     <button class="ef-close" onclick="closeTimelineEdit()">✕</button>
@@ -451,6 +544,7 @@ footer{background:var(--dark);padding:2rem 3rem;display:flex;justify-content:spa
   </div>
 </div>
 
+<!-- VIEW MODAL -->
 <div class="modal-back" id="viewModal">
   <div class="modal-box">
     <button class="modal-close" onclick="closeView()">✕</button>
@@ -465,6 +559,7 @@ footer{background:var(--dark);padding:2rem 3rem;display:flex;justify-content:spa
   </div>
 </div>
 
+<!-- MY WORLD -->
 <section class="sec-w" id="world">
 <div class="inner">
   <div class="stag stag-b fi">My World</div>
@@ -489,6 +584,7 @@ footer{background:var(--dark);padding:2rem 3rem;display:flex;justify-content:spa
 </div>
 </section>
 
+<!-- ROLE EDIT -->
 <div class="edit-modal" id="roleEditModal">
   <div class="edit-box">
     <button class="ef-close" onclick="closeRoleEdit()">✕</button>
@@ -497,11 +593,15 @@ footer{background:var(--dark);padding:2rem 3rem;display:flex;justify-content:spa
     <div class="ef-grp"><label class="ef-lbl">Short Description</label><input class="ef-in" id="refShort"></div>
     <div class="ef-grp"><label class="ef-lbl">Badge</label><input class="ef-in" id="refBadge"></div>
     <div class="ef-grp"><label class="ef-lbl">Full Story (popup)</label><textarea class="ef-ta" id="refFull"></textarea></div>
-    <div class="ef-grp"><label class="ef-lbl">Photo</label><div class="ef-ip" onclick="document.getElementById('refImgIn').click()"><img id="refPrev" class="ef-prev"><div id="refImgLbl">📸 Click to upload</div></div><input type="file" accept="image/*" id="refImgIn" style="display:none" onchange="prevImg('refPrev','refImgLbl',this,d=>roleImgData=d)"></div>
+    <div class="ef-grp"><label class="ef-lbl">Photo (uploads to Firebase Storage — no size limit)</label>
+      <div class="ef-ip" onclick="document.getElementById('refImgIn').click()"><img id="refPrev" class="ef-prev"><div id="refImgLbl">📸 Click to upload photo</div></div>
+      <input type="file" accept="image/*" id="refImgIn" style="display:none" onchange="handleRoleImgUpload(this)">
+    </div>
     <div class="ef-btns"><button class="ef-save" onclick="saveRole()">Save Card</button></div>
   </div>
 </div>
 
+<!-- ACHIEVEMENTS -->
 <section class="sec-l" id="achievements">
 <div class="inner">
   <div class="stag stag-r fi">Achievements</div>
@@ -519,11 +619,15 @@ footer{background:var(--dark);padding:2rem 3rem;display:flex;justify-content:spa
     <div class="ef-grp"><label class="ef-lbl">Short Description</label><input class="ef-in" id="aefShort"></div>
     <div class="ef-grp"><label class="ef-lbl">Tag / Category</label><input class="ef-in" id="aefTag"></div>
     <div class="ef-grp"><label class="ef-lbl">Full Story</label><textarea class="ef-ta" id="aefFull"></textarea></div>
-    <div class="ef-grp"><label class="ef-lbl">Photo</label><div class="ef-ip" onclick="document.getElementById('aefImgIn').click()"><img id="aefPrev" class="ef-prev"><div id="aefImgLbl">📸 Click to upload</div></div><input type="file" accept="image/*" id="aefImgIn" style="display:none" onchange="prevImg('aefPrev','aefImgLbl',this,d=>achImgData=d)"></div>
+    <div class="ef-grp"><label class="ef-lbl">Photo (Firebase Storage — unlimited size)</label>
+      <div class="ef-ip" onclick="document.getElementById('aefImgIn').click()"><img id="aefPrev" class="ef-prev"><div id="aefImgLbl">📸 Click to upload photo</div></div>
+      <input type="file" accept="image/*" id="aefImgIn" style="display:none" onchange="handleAchImgUpload(this)">
+    </div>
     <div class="ef-btns"><button class="ef-save" onclick="saveAch()">Save</button><button class="ef-del" id="aefDel" onclick="delAch()" style="display:none">Delete</button></div>
   </div>
 </div>
 
+<!-- NEWS -->
 <section class="sec-w" id="news">
 <div class="inner">
   <div class="stag stag-b fi">In The News</div>
@@ -543,8 +647,28 @@ footer{background:var(--dark);padding:2rem 3rem;display:flex;justify-content:spa
     <div class="ef-grp"><label class="ef-lbl">Short Excerpt</label><textarea class="ef-ta" id="nefExc"></textarea></div>
     <div class="ef-grp"><label class="ef-lbl">Full Description</label><textarea class="ef-ta" id="nefFull"></textarea></div>
     <div class="ef-grp"><label class="ef-lbl">Article Link (optional)</label><input class="ef-in" id="nefLink" placeholder="https://..."></div>
-    <div class="ef-grp"><label class="ef-lbl">Cover Image</label><div class="ef-ip" onclick="document.getElementById('nefImgIn').click()"><img id="nefPrev" class="ef-prev"><div id="nefImgLbl">📸 Click to upload</div></div><input type="file" accept="image/*" id="nefImgIn" style="display:none" onchange="prevImg('nefPrev','nefImgLbl',this,d=>newsImgData=d)"></div>
+    <div class="ef-grp"><label class="ef-lbl">Cover Image (Firebase Storage)</label>
+      <div class="ef-ip" onclick="document.getElementById('nefImgIn').click()"><img id="nefPrev" class="ef-prev"><div id="nefImgLbl">📸 Click to upload</div></div>
+      <input type="file" accept="image/*" id="nefImgIn" style="display:none" onchange="handleNewsImgUpload(this)">
+    </div>
     <div class="ef-btns"><button class="ef-save" onclick="saveNews()">Save Article</button><button class="ef-del" id="nefDel" onclick="delNews()" style="display:none">Delete</button></div>
+  </div>
+</div>
+
+<!-- CAROUSEL ITEM EDIT (label for thumbnails) -->
+<div class="edit-modal" id="carouselItemEditModal">
+  <div class="edit-box">
+    <button class="ef-close" onclick="closeCarouselItemEdit()">✕</button>
+    <div class="ef-title">Edit Gallery Image</div>
+    <div class="ef-grp"><label class="ef-lbl">Caption / Label</label><input class="ef-in" id="ciLabel" placeholder="e.g. Karnataka Match 2024"></div>
+    <div class="ef-grp"><label class="ef-lbl">Replace Photo (Firebase Storage — no size limit)</label>
+      <div class="ef-ip" onclick="document.getElementById('ciImgIn').click()"><img id="ciPrev" class="ef-prev"><div id="ciImgLbl">📸 Click to upload new photo</div></div>
+      <input type="file" accept="image/*" id="ciImgIn" style="display:none" onchange="handleCarouselThumbUpload(this)">
+    </div>
+    <div class="ef-btns">
+      <button class="ef-save" onclick="saveCarouselItem()">Save</button>
+      <button class="ef-del" onclick="delCarouselItem()">Delete</button>
+    </div>
   </div>
 </div>
 
@@ -553,6 +677,7 @@ footer{background:var(--dark);padding:2rem 3rem;display:flex;justify-content:spa
   <p class="strip-txt editable" data-key="strip">Pragatheeshwar V P — BCA student, Discipline Committee Head, Placement Co-ordinator, Rapido rider, Gym Trainer, Karnataka cricketer and Sports Manager. Six campus roles, two off-campus jobs, one cricket dream.</p>
 </div>
 
+<!-- GOALS -->
 <section class="sec-l" id="goals">
 <div class="inner">
   <div class="stag stag-b fi">Goals</div>
@@ -573,6 +698,7 @@ footer{background:var(--dark);padding:2rem 3rem;display:flex;justify-content:spa
   </div>
 </div>
 
+<!-- CONTACT -->
 <section class="sec-w" id="contact">
 <div class="inner"><div class="cg">
   <div class="fi">
@@ -606,15 +732,16 @@ footer{background:var(--dark);padding:2rem 3rem;display:flex;justify-content:spa
   <div class="fcopy editable" data-key="footer">© 2026 Pragatheeshwar V P · All Rights Reserved</div>
 </footer>
 
-<!-- ═══════════════════════════════════════════════════
-  SINGLE FIREBASE SCRIPT — YOUR REAL CONFIG IS HERE
-  DO NOT add any other Firebase script anywhere.
-═══════════════════════════════════════════════════ -->
+<!-- ═══════════════════════════════════════════
+  SINGLE FIREBASE INIT — Firestore + Storage
+  Images go to Storage (unlimited, no base64)
+  Text/data go to Firestore (stays small)
+═══════════════════════════════════════════ -->
 <script type="module">
-import { initializeApp }            from 'https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js';
+import { initializeApp }                        from 'https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js';
 import { getFirestore, doc, setDoc, onSnapshot } from 'https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js';
+import { getStorage, ref, uploadBytesResumable, getDownloadURL } from 'https://www.gstatic.com/firebasejs/10.12.2/firebase-storage.js';
 
-// ── YOUR REAL FIREBASE CONFIG ──
 const firebaseConfig = {
   apiKey:            "AIzaSyD8-jMwYkGKvTLutpZjVnhzx57gujIvd5E",
   authDomain:        "my-pvp-15.firebaseapp.com",
@@ -624,73 +751,91 @@ const firebaseConfig = {
   appId:             "1:169254334767:web:a99624a47d9a0d69ea31da"
 };
 
-const app    = initializeApp(firebaseConfig);
-const db     = getFirestore(app);
-const docRef = doc(db, 'portfolio', 'pvp_main');
+const app     = initializeApp(firebaseConfig);
+const db      = getFirestore(app);
+const storage = getStorage(app);
+const docRef  = doc(db, 'portfolio', 'pvp_main');
 
-// ── Real-time listener: every device updates when anyone saves ──
+// Real-time listener → all devices update instantly
 onSnapshot(docRef, (snap) => {
-  if (snap.exists() && window._applyData) {
-    window._applyData(snap.data());
-  }
+  if (snap.exists() && window._applyData) window._applyData(snap.data());
 }, (err) => {
-  console.error('Firebase listener error:', err.code, err.message);
-  if (err.code === 'permission-denied') {
-    window.showBanner('Firestore permission denied — go to Firebase Console → Firestore → Rules → set: allow read, write: if true;', 'err');
-  } else {
+  console.error('Firestore listener:', err.code);
+  if (err.code === 'permission-denied')
+    window.showBanner('Firestore permission denied — set rules to: allow read, write: if true;', 'err');
+  else
     window.showBanner('Firebase error: ' + err.message, 'err');
-  }
 });
 
-// ── Save function exposed globally ──
-window._fbSave = async (data) => {
-  await setDoc(docRef, data, { merge: true });
+// Save to Firestore (text + image URLs only — no base64!)
+window._fbSave = async (data) => { await setDoc(docRef, data, { merge: true }); };
+
+// Upload file to Firebase Storage → returns download URL
+window._fbUpload = (file, path, onProgress) => {
+  return new Promise((resolve, reject) => {
+    const storageRef = ref(storage, path);
+    const task = uploadBytesResumable(storageRef, file);
+    task.on('state_changed',
+      snap => { if(onProgress) onProgress(Math.round(snap.bytesTransferred/snap.totalBytes*100)); },
+      err  => reject(err),
+      ()   => getDownloadURL(task.snapshot.ref).then(resolve)
+    );
+  });
 };
 
 window._fbReady = true;
-window.showBanner('✓ Firebase connected — real-time sync active', 'ok');
-console.log('Firebase ready ✅  Project: my-pvp-15');
+window.showBanner('✓ Firebase connected — real-time sync + Storage active', 'ok');
+console.log('Firebase + Storage ready ✅');
 </script>
 
 <script>
-// ══ CREDENTIALS ══
+// ══ CONFIG ══
 const ADMIN_EMAIL = 'pragatheeshwar@portfolio.com';
 const ADMIN_PASS  = 'Cricket@2024';
 
 let isAdmin=false, isEditing=false;
-let mgrImgData=null, roleImgData=null, achImgData=null, newsImgData=null;
-let roleEditContainerId='', roleEditCardIdx=-1;
-let achEditIdx=-1, newsEditIdx=-1, goalEditIdx=-1, timelineEditIdx=-1;
+let roleEditContainerId='', roleEditCardIdx=-1, roleImgUrl=null;
+let achEditIdx=-1, achImgUrl=null;
+let newsEditIdx=-1, newsImgUrl=null;
+let goalEditIdx=-1, timelineEditIdx=-1;
 let achNextId=7, newsNextId=2;
 
-// ══ DEFAULT DATA ══
+// ══ CAROUSEL STATE ══
+let carouselItems=[];       // [{url, label}]
+let carouselFeaturedUrl=''; // main featured image URL
+let carouselIdx=0;
+let carouselTimer=null;
+let ciEditIdx=-1;
+let ciNewImgUrl=null;
+
+// ══ DATA ══
 let campusCards=[
-  {id:'c1',cat:'c',catLbl:'On Campus · Leadership',icon:'🎓',title:'Student Council Member',short:'Representing student voice in campus decisions',badge:'Leadership',full:'As a Student Council Member, I serve as a bridge between the student body and the institution administration. I take part in key decisions affecting student life — from policy discussions to campus welfare initiatives.',imgSrc:null},
-  {id:'c2',cat:'c',catLbl:'On Campus · Leadership',icon:'📋',title:'Class Representative',short:'BCA batch liaison between students and faculty',badge:'Active',full:'As the Class Representative for my BCA batch, I act as the first point of contact between my classmates and faculty. From communicating academic updates to addressing grievances, I make sure the class runs smoothly.',imgSrc:null},
-  {id:'c3',cat:'c',catLbl:'On Campus · Events',icon:'🎉',title:'Event Organizer',short:'Campus fests, seminars and competitions — end to end',badge:'Organizer',full:'Planning and executing campus events is where my energy and coordination skills come together. From cultural fests to technical seminars, I handle logistics, team coordination, and on-ground execution.',imgSrc:null},
-  {id:'c4',cat:'c',catLbl:'On Campus · Club',icon:'🏅',title:'Club Leader',short:'Building community and culture within the campus club',badge:'Leader',full:'Leading a campus club means building community — a space where students with shared interests come together, learn, grow, and have fun. I set the direction and ensure real value every semester.',imgSrc:null},
-  {id:'c5',cat:'c',catLbl:'On Campus · Placements',icon:'💼',title:'Placement Co-ordinator',short:'Connecting BCA batch to career opportunities',badge:'Co-ordinator',full:'As Placement Co-ordinator for the BCA department, I connect students with career opportunities. I coordinate with companies, schedule drives, prepare students for interviews, and run the placement process.',imgSrc:null},
-  {id:'c6',cat:'c',catLbl:'On Campus · Discipline',icon:'⚖️',title:'Discipline Committee Head',short:'Maintaining fairness, standards and campus integrity',badge:'Head',full:'Heading the Discipline Committee is my most authoritative campus role. I oversee institutional guidelines, handle conflict resolution, and ensure a safe, respectful environment for every student.',imgSrc:null},
+  {id:'c1',cat:'c',catLbl:'On Campus · Leadership',icon:'🎓',title:'Student Council Member',short:'Representing student voice in campus decisions',badge:'Leadership',full:'As a Student Council Member, I serve as a bridge between the student body and the institution administration. I take part in key decisions affecting student life.',imgUrl:null},
+  {id:'c2',cat:'c',catLbl:'On Campus · Leadership',icon:'📋',title:'Class Representative',short:'BCA batch liaison between students and faculty',badge:'Active',full:'As the Class Representative for my BCA batch, I act as the first point of contact between classmates and faculty. I make sure the class runs smoothly every semester.',imgUrl:null},
+  {id:'c3',cat:'c',catLbl:'On Campus · Events',icon:'🎉',title:'Event Organizer',short:'Campus fests, seminars and competitions — end to end',badge:'Organizer',full:'Planning and executing campus events is where my energy and coordination skills come together. I handle logistics, team coordination, and on-ground execution.',imgUrl:null},
+  {id:'c4',cat:'c',catLbl:'On Campus · Club',icon:'🏅',title:'Club Leader',short:'Building community and culture within the campus club',badge:'Leader',full:'Leading a campus club means building community — a space where students with shared interests come together, learn, grow, and have fun.',imgUrl:null},
+  {id:'c5',cat:'c',catLbl:'On Campus · Placements',icon:'💼',title:'Placement Co-ordinator',short:'Connecting BCA batch to career opportunities',badge:'Co-ordinator',full:'As Placement Co-ordinator for the BCA department, I connect students with career opportunities. I coordinate with companies, schedule drives, and prepare students.',imgUrl:null},
+  {id:'c6',cat:'c',catLbl:'On Campus · Discipline',icon:'⚖️',title:'Discipline Committee Head',short:'Maintaining fairness, standards and campus integrity',badge:'Head',full:'Heading the Discipline Committee is my most authoritative campus role. I oversee institutional guidelines, handle conflict resolution, and ensure a safe environment.',imgUrl:null},
 ];
 let offCards=[
-  {id:'o1',cat:'o',catLbl:'Off Campus · Work',icon:'🛵',title:'Rapido Bike Taxi Rider',short:'Self-reliant, independent — hustling on the road',badge:'Rider',full:'Riding with Rapido is a lesson in entrepreneurship, time management, and real-world independence. Every ride teaches me how to navigate pressure and stay financially self-reliant.',imgSrc:null},
-  {id:'o2',cat:'o',catLbl:'Off Campus · Fitness',icon:'💪',title:'Gym Trainer',short:'Coaching fitness transformations and building athletes',badge:'Trainer',full:'As a Gym Trainer, I help people transform physically and mentally — designing workout plans, coaching technique, nutrition basics, and discipline.',imgSrc:null},
+  {id:'o1',cat:'o',catLbl:'Off Campus · Work',icon:'🛵',title:'Rapido Bike Taxi Rider',short:'Self-reliant, independent — hustling on the road',badge:'Rider',full:'Riding with Rapido is a lesson in entrepreneurship, time management, and real-world independence. Every ride teaches me how to navigate pressure and stay financially self-reliant.',imgUrl:null},
+  {id:'o2',cat:'o',catLbl:'Off Campus · Fitness',icon:'💪',title:'Gym Trainer',short:'Coaching fitness transformations and building athletes',badge:'Trainer',full:'As a Gym Trainer, I help people transform physically and mentally — designing workout plans and coaching technique, nutrition basics, and discipline.',imgUrl:null},
 ];
 let cricketCards=[
-  {id:'k1',cat:'k',catLbl:'Cricket · Karnataka',icon:'🏏',title:'Karnataka 5th Division',short:'Competing at state-level Karnataka cricket circuit',badge:'Active Player',full:'Playing in the 5th Division of the Karnataka Cricket Association is the proudest sporting achievement of my life so far. Competing at state level means facing quality players and delivering under pressure.',imgSrc:null},
-  {id:'k2',cat:'k',catLbl:'Cricket · Performance',icon:'🏆',title:'Team Performer',short:'Reliable, consistent — trusted under pressure',badge:'Consistent',full:'I am known in my team for showing up when it matters. Whether it is a tough chase or a crucial fielding moment — I stay composed and deliver. My teammates trust me through consistency.',imgSrc:null},
-  {id:'k3',cat:'k',catLbl:'Cricket · Fitness',icon:'⚡',title:'Fitness-Driven Athlete',short:'Gym background = on-field competitive advantage',badge:'Athlete',full:'My background as a gym trainer directly fuels my cricket. I maintain one of the best fitness levels in my team — fast between wickets, sharp in the field, and fresh in the final overs.',imgSrc:null},
+  {id:'k1',cat:'k',catLbl:'Cricket · Karnataka',icon:'🏏',title:'Karnataka 5th Division',short:'Competing at state-level Karnataka cricket circuit',badge:'Active Player',full:'Playing in the 5th Division of the Karnataka Cricket Association is the proudest sporting achievement of my life. Competing at state level means delivering under pressure.',imgUrl:null},
+  {id:'k2',cat:'k',catLbl:'Cricket · Performance',icon:'🏆',title:'Team Performer',short:'Reliable, consistent — trusted under pressure',badge:'Consistent',full:'I am known in my team for showing up when it matters. Whether it is a tough chase or a crucial fielding moment — I stay composed and deliver.',imgUrl:null},
+  {id:'k3',cat:'k',catLbl:'Cricket · Fitness',icon:'⚡',title:'Fitness-Driven Athlete',short:'Gym background = on-field competitive advantage',badge:'Athlete',full:'My background as a gym trainer directly fuels my cricket. Fast between wickets, sharp in the field, and fresh in the final overs.',imgUrl:null},
 ];
 let achs=[
-  {id:1,title:'Karnataka 5th Division Cricket',year:'2024',short:'Competing at state-level Karnataka cricket',tag:'Cricket · Karnataka',full:'Playing in the 5th Division of the Karnataka Cricket Association is the proudest sporting achievement of my life so far.',icon:'🏏',imgSrc:null},
-  {id:2,title:'Discipline Committee Head',year:'2024',short:'Appointed Head of the college Discipline Committee',tag:'On Campus · Leadership',full:'Being entrusted with this role is a recognition of my integrity, consistency, and leadership on campus.',icon:'⚖️',imgSrc:null},
-  {id:3,title:'BCA Placement Co-ordinator',year:'2024',short:'Coordinating career opportunities for the BCA batch',tag:'On Campus · Placements',full:'Selected as Placement Co-ordinator to connect every BCA student with real career opportunities.',icon:'💼',imgSrc:null},
-  {id:4,title:'Rapido Rider — Self-Reliance',year:'2023',short:'Financially independent while studying full-time',tag:'Off Campus · Work',full:'Balancing a full-time BCA degree with Rapido has made me sharper and more resilient.',icon:'🛵',imgSrc:null},
-  {id:5,title:'Certified Gym Trainer',year:'2023',short:'Trained and working as a fitness trainer',tag:'Off Campus · Fitness',full:'Getting certified as a gym trainer combines my passion for fitness with helping others transform.',icon:'💪',imgSrc:null},
-  {id:6,title:'Campus Event Lead',year:'2024',short:'Led end-to-end organization of major college events',tag:'On Campus · Events',full:'Planned and executed multiple campus events — fests, seminars, inter-department competitions.',icon:'🎉',imgSrc:null},
+  {id:1,title:'Karnataka 5th Division Cricket',year:'2024',short:'Competing at state-level Karnataka cricket',tag:'Cricket · Karnataka',full:'Playing in the 5th Division of the Karnataka Cricket Association is the proudest sporting achievement of my life so far.',icon:'🏏',imgUrl:null},
+  {id:2,title:'Discipline Committee Head',year:'2024',short:'Appointed Head of the college Discipline Committee',tag:'On Campus · Leadership',full:'Being entrusted with this role is a recognition of my integrity, consistency, and leadership on campus.',icon:'⚖️',imgUrl:null},
+  {id:3,title:'BCA Placement Co-ordinator',year:'2024',short:'Coordinating career opportunities for the BCA batch',tag:'On Campus · Placements',full:'Selected as Placement Co-ordinator to connect every BCA student with real career opportunities.',icon:'💼',imgUrl:null},
+  {id:4,title:'Rapido Rider — Self-Reliance',year:'2023',short:'Financially independent while studying full-time',tag:'Off Campus · Work',full:'Balancing a full-time BCA degree with Rapido has made me sharper and more resilient.',icon:'🛵',imgUrl:null},
+  {id:5,title:'Certified Gym Trainer',year:'2023',short:'Trained and working as a fitness trainer',tag:'Off Campus · Fitness',full:'Getting certified as a gym trainer combines my passion for fitness with helping others transform.',icon:'💪',imgUrl:null},
+  {id:6,title:'Campus Event Lead',year:'2024',short:'Led end-to-end organization of major college events',tag:'On Campus · Events',full:'Planned and executed multiple campus events — fests, seminars, inter-department competitions.',icon:'🎉',imgUrl:null},
 ];
 let newsItems=[
-  {id:1,title:'Add Your First News Article',source:'Your Publication',date:'2025',cat:'Campus',exc:'Login with Edit Mode and click the Add Article button to add your real news article with headline, source, date, image and link.',full:'Use Edit Mode (bottom right) to add your real news articles. Each card supports headline, publication, date, category, short excerpt, full text, article link, and a cover photo.',icon:'📰',link:'',imgSrc:null},
+  {id:1,title:'Add Your First News Article',source:'Your Publication',date:'2025',cat:'Campus',exc:'Login with Edit Mode and click Add Article to add your real news article with headline, source, date, image and link.',full:'Use Edit Mode (bottom right) to add real news articles. Each card supports headline, publication, date, category, short excerpt, full text, article link, and a cover photo uploaded to Firebase Storage.',icon:'📰',link:'',imgUrl:null},
 ];
 let goals=[
   {title:'100% BCA Placement Rate',desc:'Ensure every BCA batch student has a career path or offer before graduation.',area:'c',status:'on',statusLbl:'Actively Pursuing'},
@@ -708,7 +853,7 @@ let timeline=[
 
 // ══ APPLY DATA FROM FIREBASE ══
 window._applyData = function(d) {
-  if(d.texts){Object.entries(d.texts).forEach(([k,v])=>{const el=document.querySelector('.editable[data-key="'+k+'"]');if(el)el.innerHTML=v;});}
+  if(d.texts) Object.entries(d.texts).forEach(([k,v])=>{const el=document.querySelector('.editable[data-key="'+k+'"]');if(el)el.innerHTML=v;});
   if(d.campusCards){campusCards=d.campusCards;renderCards(campusCards,'campusCards');}
   if(d.offCards){offCards=d.offCards;renderCards(offCards,'offCards');}
   if(d.cricketCards){cricketCards=d.cricketCards;renderCards(cricketCards,'cricketCards');}
@@ -716,49 +861,65 @@ window._applyData = function(d) {
   if(d.newsItems){newsItems=d.newsItems;newsNextId=Math.max(newsNextId,...newsItems.map(n=>n.id+1));renderNews();}
   if(d.goals){goals=d.goals;renderGoals();}
   if(d.timeline){timeline=d.timeline;renderTimeline();}
-  if(d.mgrImg){const z=document.getElementById('mgrImgZone');let ex=z.querySelector('img');if(ex)ex.remove();const img=document.createElement('img');img.src=d.mgrImg;z.prepend(img);}
+  if(d.mgrImg){showMgrImg(d.mgrImg);}
+  if(d.carouselItems!==undefined){carouselItems=d.carouselItems||[];buildCarouselStrip();}
+  if(d.carouselFeaturedUrl!==undefined){carouselFeaturedUrl=d.carouselFeaturedUrl||'';updateCarouselFeatured(carouselFeaturedUrl);}
 };
 
-// ══ COLLECT ALL DATA ══
+// ══ COLLECT DATA ══
 function collectData(){
   const texts={};
   document.querySelectorAll('.editable[data-key]').forEach(el=>{texts[el.dataset.key]=el.innerHTML;});
-  const data={texts,campusCards,offCards,cricketCards,achs,newsItems,goals,timeline};
-  if(mgrImgData)data.mgrImg=mgrImgData;
-  return data;
+  return {texts,campusCards,offCards,cricketCards,achs,newsItems,goals,timeline,carouselItems,carouselFeaturedUrl};
 }
 
-// ══ SAVE TO FIREBASE ══
+// ══ SAVE ══
 async function saveNow(){
   const data=collectData();
   if(window._fbSave){
     try{
-      showBanner('Saving to Firebase...','info');
+      showBanner('Saving...','info');
       await window._fbSave(data);
-      showBanner('✓ Saved — live on ALL devices instantly','ok');
+      showBanner('✓ Saved — live on ALL devices','ok');
     }catch(e){
-      console.error('Firebase save error:',e.code,e.message);
-      if(e.code==='permission-denied'){
-        showBanner('Permission denied — in Firebase Console go to Firestore → Rules → change to: allow read, write: if true;','err');
-      } else {
-        showBanner('Save failed: '+e.message,'err');
-      }
-      // fallback to localStorage so work is not lost
-      try{localStorage.setItem('pvp_backup',JSON.stringify(data));}catch(le){}
+      console.error('Save error:',e.code,e.message);
+      if(e.code==='permission-denied') showBanner('Permission denied — update Firestore Rules to: allow read,write: if true;','err');
+      else showBanner('Save failed: '+e.message,'err');
     }
   } else {
-    // Firebase not loaded yet — save locally
-    try{localStorage.setItem('pvp_backup',JSON.stringify(data));showBanner('Saved locally (Firebase still loading)','info');}catch(le){}
+    showBanner('Firebase loading... try again in 2 seconds','info');
   }
 }
-
 function manualSave(){saveNow();}
 
-let bannerTimer;
-function showBanner(msg,cls){
-  const b=document.getElementById('syncBanner');b.textContent=msg;b.className='show '+(cls||'');
-  clearTimeout(bannerTimer);bannerTimer=setTimeout(()=>b.className='',6000);
+// ══ STORAGE UPLOAD HELPER ══
+async function uploadFileToStorage(input, pathKey, callback){
+  if(!window._fbUpload){showBanner('Firebase not ready yet — please wait','info');return;}
+  const file=input.files[0];if(!file)return;
+  const ext=file.name.split('.').pop();
+  const path='pvp/'+pathKey+'_'+Date.now()+'.'+ext;
+  showUploadProgress(true);
+  try{
+    const url = await window._fbUpload(file, path, pct=>{
+      document.getElementById('upBar').style.width=pct+'%';
+      document.getElementById('uploadLabel').textContent='Uploading '+pct+'%';
+    });
+    showUploadProgress(false);
+    callback(url);
+  }catch(e){
+    showUploadProgress(false);
+    console.error('Upload error:',e);
+    showBanner('Upload failed: '+e.message+' — Check Storage Rules','err');
+  }
 }
+function showUploadProgress(show){
+  const el=document.getElementById('uploadProgress');
+  el.classList.toggle('show',show);
+  if(!show){document.getElementById('upBar').style.width='0%';document.getElementById('uploadLabel').textContent='Uploading...';}
+}
+
+let bannerTimer;
+function showBanner(msg,cls){const b=document.getElementById('syncBanner');b.textContent=msg;b.className='show '+(cls||'');clearTimeout(bannerTimer);bannerTimer=setTimeout(()=>b.className='',7000);}
 window.showBanner=showBanner;
 
 // ══ AUTH ══
@@ -777,18 +938,16 @@ function doLogout(){
 }
 function toggleEdit(){
   isEditing=!isEditing;document.body.classList.toggle('edit-mode',isEditing);
-  const btn=document.getElementById('fabBtn');
-  btn.innerHTML=isEditing?'✅ &nbsp;Exit Edit':'✏️ &nbsp;Edit Mode';btn.classList.toggle('active',isEditing);
+  const btn=document.getElementById('fabBtn');btn.innerHTML=isEditing?'✅ &nbsp;Exit Edit':'✏️ &nbsp;Edit Mode';btn.classList.toggle('active',isEditing);
   document.querySelectorAll('.editable').forEach(el=>{
     if(isEditing){el.contentEditable='true';el.addEventListener('blur',onBlur);}
     else{el.contentEditable='false';el.removeEventListener('blur',onBlur);}
   });
   if(!isEditing)saveNow();
 }
-// Save automatically when you click away from any edited field
 function onBlur(){if(isEditing)saveNow();}
 
-// ══ CANVAS BACKGROUND ══
+// ══ CANVAS ══
 (function(){
   const c=document.getElementById('heroBgCanvas'),ctx=c.getContext('2d');let W,H,pts=[],lns=[];
   function rsz(){W=c.width=c.offsetWidth;H=c.height=c.offsetHeight;}rsz();window.addEventListener('resize',rsz);
@@ -801,15 +960,12 @@ function onBlur(){if(isEditing)saveNow();}
     lns.forEach(l=>{l.ang+=l.spd;ctx.save();ctx.translate(l.x%W,l.y%H);ctx.rotate(l.ang);ctx.strokeStyle='rgba(120,160,255,'+l.a+')';ctx.lineWidth=1;ctx.beginPath();ctx.moveTo(-l.len/2,0);ctx.lineTo(l.len/2,0);ctx.stroke();ctx.restore();l.x+=.3;l.y+=.15;});
     pts.forEach(p=>{p.x+=p.vx;p.y+=p.vy;if(p.x<0)p.x=W;if(p.x>W)p.x=0;if(p.y<0)p.y=H;if(p.y>H)p.y=0;ctx.beginPath();ctx.arc(p.x%W,p.y%H,p.r,0,Math.PI*2);ctx.fillStyle='rgba(255,255,255,'+p.a+')';ctx.fill();});
     requestAnimationFrame(draw);
-  }
-  draw();
+  }draw();
 })();
 
-// ══ FADE IN ══
 const obs=new IntersectionObserver(es=>es.forEach(e=>{if(e.isIntersecting)e.target.classList.add('vis');}),{threshold:0.07});
 document.querySelectorAll('.fi').forEach(el=>obs.observe(el));
 
-// ══ TABS ══
 document.querySelectorAll('.wtab').forEach(tab=>{
   tab.addEventListener('click',()=>{
     document.querySelectorAll('.wtab').forEach(t=>t.className='wtab');document.querySelectorAll('.wpanel').forEach(p=>p.classList.remove('active'));
@@ -817,20 +973,145 @@ document.querySelectorAll('.wtab').forEach(tab=>{
   });
 });
 
-// ══ VIEW MODAL ══
-function openView(catCls,catLbl,title,text,imgSrc,icon,link){
+function openView(catCls,catLbl,title,text,imgUrl,icon,link){
   document.getElementById('vCat').textContent=catLbl;document.getElementById('vCat').className='modal-cat '+catCls;
   document.getElementById('vH').textContent=title;document.getElementById('vRule').className='modal-rule '+catCls;
   document.getElementById('vTxt').textContent=text;
-  const mImg=document.getElementById('vImg');mImg.innerHTML=imgSrc?'<img src="'+imgSrc+'">':`<span style="font-size:5rem;color:#ddd">${icon||'🏅'}</span>`;
+  const mImg=document.getElementById('vImg');mImg.innerHTML=imgUrl?'<img src="'+imgUrl+'">':`<span style="font-size:5rem;color:#ddd">${icon||'🏅'}</span>`;
   const lEl=document.getElementById('vLink');if(link&&link.startsWith('http')){lEl.href=link;lEl.style.display='inline-flex';}else{lEl.style.display='none';}
   document.getElementById('viewModal').classList.add('open');document.body.style.overflow='hidden';
 }
 function closeView(){document.getElementById('viewModal').classList.remove('open');document.body.style.overflow='';}
 document.getElementById('viewModal').addEventListener('click',e=>{if(e.target===document.getElementById('viewModal'))closeView();});
 
+// ══ CAROUSEL ══
+function updateCarouselFeatured(url){
+  const zone=document.getElementById('carouselFeatured');
+  let img=zone.querySelector('img.cf-img');
+  const ph=document.getElementById('cfPlaceholder');
+  if(url){
+    if(!img){img=document.createElement('img');img.className='cf-img';img.style.cssText='position:absolute;inset:0;width:100%;height:100%;object-fit:cover;';zone.prepend(img);}
+    img.src=url;
+    if(ph)ph.style.display='none';
+  } else {
+    if(img)img.remove();
+    if(ph)ph.style.display='flex';
+  }
+}
+
+function buildCarouselStrip(){
+  const strip=document.getElementById('carouselStrip');
+  const dots=document.getElementById('carouselDots');
+  strip.innerHTML='';dots.innerHTML='';
+  carouselItems.forEach((item,i)=>{
+    // thumbnail
+    const thumb=document.createElement('div');thumb.className='carousel-thumb'+(i===carouselIdx?' active-thumb':'');
+    thumb.innerHTML=(item.url?'<img src="'+item.url+'" loading="lazy">':`<div class="carousel-thumb-placeholder">📸</div>`)+
+      '<div class="carousel-thumb-overlay"><div class="carousel-thumb-label">'+(item.label||'Photo '+(i+1))+'</div></div>';
+    thumb.addEventListener('click',()=>goToCarousel(i));
+    if(isEditing){
+      const eb=document.createElement('button');eb.className='edit-card-btn';eb.style.cssText='display:flex;top:4px;right:4px;font-size:0.5rem;padding:3px 7px;';eb.textContent='✏️';
+      eb.onclick=(e)=>{e.stopPropagation();openCarouselItemEdit(i);};thumb.appendChild(eb);
+    }
+    strip.appendChild(thumb);
+    // dot
+    const dot=document.createElement('div');dot.className='cdot'+(i===carouselIdx?' active':'');dot.onclick=()=>goToCarousel(i);dots.appendChild(dot);
+  });
+  // Add button (edit mode)
+  const addBtn=document.createElement('div');addBtn.className='carousel-add-btn';
+  addBtn.innerHTML='<div class="cab-icon">+</div><div class="cab-label">Add Photo</div>';
+  addBtn.onclick=()=>document.getElementById('carouselAddIn').click();
+  strip.appendChild(addBtn);
+  // show/hide add input
+  if(!document.getElementById('carouselAddIn')){
+    const inp=document.createElement('input');inp.type='file';inp.accept='image/*';inp.id='carouselAddIn';inp.style.display='none';
+    inp.onchange=function(){
+      uploadFileToStorage(this,'carousel_'+carouselItems.length,url=>{
+        carouselItems.push({url,label:'Photo '+(carouselItems.length+1)});
+        buildCarouselStrip();startCarouselAuto();saveNow();
+      });
+    };
+    document.body.appendChild(inp);
+  }
+  positionStrip();
+}
+
+function goToCarousel(i){
+  carouselIdx=Math.max(0,Math.min(i,carouselItems.length-1));
+  const item=carouselItems[carouselIdx];
+  if(item){
+    updateCarouselFeatured(item.url||'');
+    document.getElementById('cftCaption').textContent=item.label||'';
+  }
+  positionStrip();
+  // update active states
+  document.querySelectorAll('.carousel-thumb').forEach((t,ti)=>t.classList.toggle('active-thumb',ti===carouselIdx));
+  document.querySelectorAll('.cdot').forEach((d,di)=>d.classList.toggle('active',di===carouselIdx));
+}
+
+function positionStrip(){
+  const strip=document.getElementById('carouselStrip');const thumbW=152;
+  const offset=Math.max(0,carouselIdx*thumbW - 80);
+  strip.style.transform='translateX(-'+offset+'px)';
+}
+
+function stripMove(dir){
+  clearCarouselAuto();
+  goToCarousel(carouselIdx+dir);
+  startCarouselAuto();
+}
+
+function startCarouselAuto(){
+  clearCarouselAuto();
+  if(carouselItems.length<2)return;
+  carouselTimer=setInterval(()=>{
+    const next=(carouselIdx+1)%carouselItems.length;
+    goToCarousel(next);
+  },3000);
+}
+
+function clearCarouselAuto(){if(carouselTimer){clearInterval(carouselTimer);carouselTimer=null;}}
+
+// Featured image upload
+function uploadCarouselFeatured(input){
+  uploadFileToStorage(input,'carousel_featured',url=>{
+    carouselFeaturedUrl=url;
+    updateCarouselFeatured(url);
+    saveNow();
+  });
+}
+
+// Thumbnail edit modal
+function openCarouselItemEdit(i){
+  ciEditIdx=i;ciNewImgUrl=null;
+  const item=carouselItems[i];
+  document.getElementById('ciLabel').value=item.label||'';
+  const prev=document.getElementById('ciPrev');
+  if(item.url){prev.src=item.url;prev.style.display='block';document.getElementById('ciImgLbl').style.display='none';}
+  else{prev.style.display='none';document.getElementById('ciImgLbl').style.display='block';}
+  document.getElementById('carouselItemEditModal').classList.add('open');document.body.style.overflow='hidden';
+}
+function closeCarouselItemEdit(){document.getElementById('carouselItemEditModal').classList.remove('open');document.body.style.overflow='';}
+function handleCarouselThumbUpload(input){
+  uploadFileToStorage(input,'carousel_thumb_'+ciEditIdx,url=>{
+    ciNewImgUrl=url;const prev=document.getElementById('ciPrev');prev.src=url;prev.style.display='block';document.getElementById('ciImgLbl').style.display='none';
+  });
+}
+function saveCarouselItem(){
+  const label=document.getElementById('ciLabel').value.trim();
+  carouselItems[ciEditIdx].label=label;
+  if(ciNewImgUrl)carouselItems[ciEditIdx].url=ciNewImgUrl;
+  buildCarouselStrip();closeCarouselItemEdit();saveNow();
+}
+function delCarouselItem(){
+  if(!confirm('Delete this photo?'))return;
+  carouselItems.splice(ciEditIdx,1);
+  if(carouselIdx>=carouselItems.length)carouselIdx=Math.max(0,carouselItems.length-1);
+  buildCarouselStrip();closeCarouselItemEdit();saveNow();
+}
+
 // ══ MANAGER IMG ══
-function uploadMgrImg(input){const f=input.files[0];if(!f)return;const r=new FileReader();r.onload=ev=>{mgrImgData=ev.target.result;const z=document.getElementById('mgrImgZone');let ex=z.querySelector('img');if(ex)ex.remove();const img=document.createElement('img');img.src=mgrImgData;z.prepend(img);saveNow();};r.readAsDataURL(f);}
+function showMgrImg(url){const z=document.getElementById('mgrImgZone');let ex=z.querySelector('img');if(ex)ex.remove();const img=document.createElement('img');img.src=url;z.prepend(img);}
 
 // ══ TIMELINE ══
 function renderTimeline(){
@@ -841,12 +1122,7 @@ function renderTimeline(){
     el.appendChild(div);
   });
 }
-function openTimelineEdit(i){
-  timelineEditIdx=i;
-  if(i===-1){document.getElementById('tefH').textContent='Add Milestone';['tefYear','tefTitle','tefDesc'].forEach(id=>document.getElementById(id).value='');document.getElementById('tefDel').style.display='none';}
-  else{const t=timeline[i];document.getElementById('tefH').textContent='Edit Milestone';document.getElementById('tefYear').value=t.year;document.getElementById('tefTitle').value=t.title;document.getElementById('tefDesc').value=t.desc;document.getElementById('tefDel').style.display='block';}
-  document.getElementById('timelineEditModal').classList.add('open');document.body.style.overflow='hidden';
-}
+function openTimelineEdit(i){timelineEditIdx=i;if(i===-1){document.getElementById('tefH').textContent='Add Milestone';['tefYear','tefTitle','tefDesc'].forEach(id=>document.getElementById(id).value='');document.getElementById('tefDel').style.display='none';}else{const t=timeline[i];document.getElementById('tefH').textContent='Edit Milestone';document.getElementById('tefYear').value=t.year;document.getElementById('tefTitle').value=t.title;document.getElementById('tefDesc').value=t.desc;document.getElementById('tefDel').style.display='block';}document.getElementById('timelineEditModal').classList.add('open');document.body.style.overflow='hidden';}
 function closeTimelineEdit(){document.getElementById('timelineEditModal').classList.remove('open');document.body.style.overflow='';}
 function saveTimeline(){const d={year:document.getElementById('tefYear').value.trim(),title:document.getElementById('tefTitle').value.trim(),desc:document.getElementById('tefDesc').value.trim()};if(!d.title){alert('Enter a title.');return;}if(timelineEditIdx===-1)timeline.push(d);else timeline[timelineEditIdx]=d;renderTimeline();closeTimelineEdit();saveNow();}
 function delTimeline(){if(!confirm('Delete?'))return;timeline.splice(timelineEditIdx,1);renderTimeline();closeTimelineEdit();saveNow();}
@@ -856,35 +1132,36 @@ function renderCards(arr,containerId){
   const grid=document.getElementById(containerId);if(!grid)return;grid.innerHTML='';
   arr.forEach((card,i)=>{
     const div=document.createElement('div');div.className='rc '+card.cat+' fi';
-    div.innerHTML='<div class="rc-iw">'+card.icon+'<div class="rc-ov"><div class="ov-l">View Details</div></div><button class="up-btn '+card.cat+'" onclick="trigRoleImg(this,event)">📸 Photo</button><button class="edit-card-btn" onclick="openRoleEdit(\''+containerId+'\','+i+',event)">✏️ Edit</button><input type="file" accept="image/*" style="display:none" onchange="loadRoleImg(this)">'+
-      (card.imgSrc?'<img src="'+card.imgSrc+'" style="position:absolute;inset:0;width:100%;height:100%;object-fit:cover;">'  :'')+'</div>'+
+    div.innerHTML='<div class="rc-iw">'+card.icon+'<div class="rc-ov"><div class="ov-l">View Details</div></div><button class="up-btn '+card.cat+'" onclick="trigRoleImg(this,event)">📸 Photo</button><button class="edit-card-btn" onclick="openRoleEdit(\''+containerId+'\','+i+',event)">✏️ Edit</button><input type="file" accept="image/*" style="display:none" onchange="quickRoleImg(this,\''+containerId+'\','+i+')">'+
+      (card.imgUrl?'<img src="'+card.imgUrl+'" style="position:absolute;inset:0;width:100%;height:100%;object-fit:cover;">'  :'')+'</div>'+
       '<div class="rc-b"><div class="rcat '+card.cat+'">'+card.catLbl+'</div><div class="rtit">'+card.title+'</div><div class="rsub">'+card.short+'</div><div class="rbg '+card.cat+'">'+card.badge+'</div></div>';
-    div.addEventListener('click',e=>{if(e.target.closest('.up-btn')||e.target.closest('input')||e.target.closest('.edit-card-btn'))return;openView(card.cat,card.catLbl,card.title,card.full,card.imgSrc,card.icon,null);});
+    div.addEventListener('click',e=>{if(e.target.closest('.up-btn')||e.target.closest('input')||e.target.closest('.edit-card-btn'))return;openView(card.cat,card.catLbl,card.title,card.full,card.imgUrl,card.icon,null);});
     grid.appendChild(div);setTimeout(()=>obs.observe(div),10);
   });
 }
 function trigRoleImg(btn,e){e.stopPropagation();btn.parentElement.querySelector('input[type=file]').click();}
-function loadRoleImg(input){
-  const f=input.files[0];if(!f)return;const r=new FileReader();
-  r.onload=ev=>{
-    const wrap=input.closest('.rc-iw');let ex=wrap.querySelector('img');if(ex)ex.remove();
-    const img=document.createElement('img');img.src=ev.target.result;img.style.cssText='position:absolute;inset:0;width:100%;height:100%;object-fit:cover;';wrap.appendChild(img);
-    const gId=input.closest('[id$="Cards"]').id;const arr=gId==='campusCards'?campusCards:gId==='offCards'?offCards:cricketCards;
-    const cards=wrap.closest('.rg').querySelectorAll('.rc');const idx=[...cards].indexOf(input.closest('.rc'));
-    if(idx>=0)arr[idx].imgSrc=ev.target.result;saveNow();
-  };r.readAsDataURL(f);
+function quickRoleImg(input,cId,idx){
+  const arr=cId==='campusCards'?campusCards:cId==='offCards'?offCards:cricketCards;
+  uploadFileToStorage(input,'role_'+cId+'_'+idx,url=>{arr[idx].imgUrl=url;renderCards(arr,cId);saveNow();});
+}
+
+function handleRoleImgUpload(input){
+  uploadFileToStorage(input,'role_edit_'+Date.now(),url=>{
+    roleImgUrl=url;const prev=document.getElementById('refPrev');prev.src=url;prev.style.display='block';document.getElementById('refImgLbl').style.display='none';
+  });
 }
 function openRoleEdit(cId,idx,e){
-  if(e)e.stopPropagation();roleEditContainerId=cId;roleEditCardIdx=idx;roleImgData=null;
+  if(e)e.stopPropagation();roleEditContainerId=cId;roleEditCardIdx=idx;roleImgUrl=null;
   const arr=cId==='campusCards'?campusCards:cId==='offCards'?offCards:cricketCards;const card=arr[idx];
   document.getElementById('refH').textContent='Edit: '+card.title;document.getElementById('refTitle').value=card.title;document.getElementById('refShort').value=card.short;document.getElementById('refBadge').value=card.badge;document.getElementById('refFull').value=card.full;
-  const prev=document.getElementById('refPrev');if(card.imgSrc){prev.src=card.imgSrc;prev.style.display='block';document.getElementById('refImgLbl').style.display='none';}else{prev.style.display='none';document.getElementById('refImgLbl').style.display='block';}
+  const prev=document.getElementById('refPrev');if(card.imgUrl){prev.src=card.imgUrl;prev.style.display='block';document.getElementById('refImgLbl').style.display='none';}else{prev.style.display='none';document.getElementById('refImgLbl').style.display='block';}
   document.getElementById('roleEditModal').classList.add('open');document.body.style.overflow='hidden';
 }
 function closeRoleEdit(){document.getElementById('roleEditModal').classList.remove('open');document.body.style.overflow='';}
 function saveRole(){
   const arr=roleEditContainerId==='campusCards'?campusCards:roleEditContainerId==='offCards'?offCards:cricketCards;const card=arr[roleEditCardIdx];
-  card.title=document.getElementById('refTitle').value.trim()||card.title;card.short=document.getElementById('refShort').value.trim()||card.short;card.badge=document.getElementById('refBadge').value.trim()||card.badge;card.full=document.getElementById('refFull').value.trim()||card.full;if(roleImgData)card.imgSrc=roleImgData;
+  card.title=document.getElementById('refTitle').value.trim()||card.title;card.short=document.getElementById('refShort').value.trim()||card.short;card.badge=document.getElementById('refBadge').value.trim()||card.badge;card.full=document.getElementById('refFull').value.trim()||card.full;
+  if(roleImgUrl)card.imgUrl=roleImgUrl;
   renderCards(arr,roleEditContainerId);closeRoleEdit();saveNow();
 }
 
@@ -893,21 +1170,30 @@ function renderAchs(){
   const grid=document.getElementById('achGrid');grid.innerHTML='';
   achs.forEach((a,i)=>{
     const card=document.createElement('div');card.className='ach-card fi';
-    card.innerHTML='<div class="ach-iz">'+(a.imgSrc?'<img src="'+a.imgSrc+'">':`<span>${a.icon||'🏆'}</span>`)+'<div class="ach-iov"><div class="ach-iov-l">Read Story</div></div><div class="ach-num">'+String(i+1).padStart(2,'0')+'</div><button class="edit-card-btn" onclick="openAchEdit('+i+',event)">✏️ Edit</button></div>'+
+    card.innerHTML='<div class="ach-iz">'+(a.imgUrl?'<img src="'+a.imgUrl+'">':`<span>${a.icon||'🏆'}</span>`)+'<div class="ach-iov"><div class="ach-iov-l">Read Story</div></div><div class="ach-num">'+String(i+1).padStart(2,'0')+'</div><button class="edit-card-btn" onclick="openAchEdit('+i+',event)">✏️ Edit</button></div>'+
       '<div class="ach-bd"><div class="ach-yr">'+a.year+'</div><div class="ach-tit">'+a.title+'</div><div class="ach-sh">'+a.short+'</div><div class="ach-tag">'+a.tag+'</div></div>';
-    card.addEventListener('click',e=>{if(e.target.closest('.edit-card-btn'))return;openView('ach',a.tag,a.title,a.full,a.imgSrc,a.icon||'🏆',null);});
+    card.addEventListener('click',e=>{if(e.target.closest('.edit-card-btn'))return;openView('ach',a.tag,a.title,a.full,a.imgUrl,a.icon||'🏆',null);});
     grid.appendChild(card);setTimeout(()=>obs.observe(card),10);
   });
   const add=document.createElement('div');add.className='ach-add';add.innerHTML='<div class="add-ic">+</div><div class="add-lbl">Add Achievement</div>';add.onclick=()=>openAchEdit(-1,null);grid.appendChild(add);
 }
+function handleAchImgUpload(input){
+  uploadFileToStorage(input,'ach_'+Date.now(),url=>{
+    achImgUrl=url;const prev=document.getElementById('aefPrev');prev.src=url;prev.style.display='block';document.getElementById('aefImgLbl').style.display='none';
+  });
+}
 function openAchEdit(i,e){
-  if(e)e.stopPropagation();achEditIdx=i;achImgData=null;const prev=document.getElementById('aefPrev');prev.style.display='none';prev.src='';document.getElementById('aefImgLbl').style.display='block';
+  if(e)e.stopPropagation();achEditIdx=i;achImgUrl=null;const prev=document.getElementById('aefPrev');prev.style.display='none';prev.src='';document.getElementById('aefImgLbl').style.display='block';
   if(i===-1){document.getElementById('aefH').textContent='Add Achievement';['aefTitle','aefYear','aefShort','aefTag','aefFull'].forEach(id=>document.getElementById(id).value='');document.getElementById('aefDel').style.display='none';}
-  else{const a=achs[i];document.getElementById('aefH').textContent='Edit Achievement';document.getElementById('aefTitle').value=a.title;document.getElementById('aefYear').value=a.year;document.getElementById('aefShort').value=a.short;document.getElementById('aefTag').value=a.tag;document.getElementById('aefFull').value=a.full;if(a.imgSrc){prev.src=a.imgSrc;prev.style.display='block';document.getElementById('aefImgLbl').style.display='none';}document.getElementById('aefDel').style.display='block';}
+  else{const a=achs[i];document.getElementById('aefH').textContent='Edit Achievement';document.getElementById('aefTitle').value=a.title;document.getElementById('aefYear').value=a.year;document.getElementById('aefShort').value=a.short;document.getElementById('aefTag').value=a.tag;document.getElementById('aefFull').value=a.full;if(a.imgUrl){prev.src=a.imgUrl;prev.style.display='block';document.getElementById('aefImgLbl').style.display='none';}document.getElementById('aefDel').style.display='block';}
   document.getElementById('achEditModal').classList.add('open');document.body.style.overflow='hidden';
 }
 function closeAchEdit(){document.getElementById('achEditModal').classList.remove('open');document.body.style.overflow='';}
-function saveAch(){const title=document.getElementById('aefTitle').value.trim();if(!title){alert('Enter a title.');return;}const d={id:achEditIdx===-1?achNextId++:achs[achEditIdx].id,title,year:document.getElementById('aefYear').value.trim()||'2024',short:document.getElementById('aefShort').value.trim(),tag:document.getElementById('aefTag').value.trim(),full:document.getElementById('aefFull').value.trim(),icon:'🏆',imgSrc:achImgData||(achEditIdx>=0?achs[achEditIdx].imgSrc:null)};if(achEditIdx===-1)achs.push(d);else achs[achEditIdx]=d;renderAchs();closeAchEdit();saveNow();}
+function saveAch(){
+  const title=document.getElementById('aefTitle').value.trim();if(!title){alert('Enter a title.');return;}
+  const d={id:achEditIdx===-1?achNextId++:achs[achEditIdx].id,title,year:document.getElementById('aefYear').value.trim()||'2024',short:document.getElementById('aefShort').value.trim(),tag:document.getElementById('aefTag').value.trim(),full:document.getElementById('aefFull').value.trim(),icon:'🏆',imgUrl:achImgUrl||(achEditIdx>=0?achs[achEditIdx].imgUrl:null)};
+  if(achEditIdx===-1)achs.push(d);else achs[achEditIdx]=d;renderAchs();closeAchEdit();saveNow();
+}
 function delAch(){if(!confirm('Delete?'))return;achs.splice(achEditIdx,1);renderAchs();closeAchEdit();saveNow();}
 
 // ══ NEWS ══
@@ -915,22 +1201,31 @@ function renderNews(){
   const grid=document.getElementById('newsGrid');grid.innerHTML='';
   newsItems.forEach((n,i)=>{
     const card=document.createElement('div');card.className='news-card fi';
-    card.innerHTML='<div class="news-img">'+(n.imgSrc?'<img src="'+n.imgSrc+'">':`<span>${n.icon||'📰'}</span>`)+'<div class="news-src-b">'+n.source+'</div></div>'+
+    card.innerHTML='<div class="news-img">'+(n.imgUrl?'<img src="'+n.imgUrl+'">':`<span>${n.icon||'📰'}</span>`)+'<div class="news-src-b">'+n.source+'</div></div>'+
       '<div class="news-body"><div class="news-meta"><span class="news-cat">'+n.cat+'</span><span class="news-date">'+n.date+'</span></div><div class="news-title">'+n.title+'</div><div class="news-exc">'+n.exc+'</div><div class="news-footer"><span class="news-src-t">'+n.source+'</span><span class="news-read">Read More →</span></div></div>'+
       '<button class="edit-card-btn" onclick="openNewsEdit('+i+',event)">✏️ Edit</button>';
-    card.addEventListener('click',e=>{if(e.target.closest('.edit-card-btn'))return;openView('news',n.cat||'News',n.title,n.full,n.imgSrc,n.icon||'📰',n.link);});
+    card.addEventListener('click',e=>{if(e.target.closest('.edit-card-btn'))return;openView('news',n.cat||'News',n.title,n.full,n.imgUrl,n.icon||'📰',n.link);});
     grid.appendChild(card);setTimeout(()=>obs.observe(card),10);
   });
   const add=document.createElement('div');add.className='news-add';add.innerHTML='<div class="add-ic">+</div><div class="add-lbl">Add Article</div>';add.onclick=()=>openNewsEdit(-1,null);grid.appendChild(add);
 }
+function handleNewsImgUpload(input){
+  uploadFileToStorage(input,'news_'+Date.now(),url=>{
+    newsImgUrl=url;const prev=document.getElementById('nefPrev');prev.src=url;prev.style.display='block';document.getElementById('nefImgLbl').style.display='none';
+  });
+}
 function openNewsEdit(i,e){
-  if(e)e.stopPropagation();newsEditIdx=i;newsImgData=null;const prev=document.getElementById('nefPrev');prev.style.display='none';prev.src='';document.getElementById('nefImgLbl').style.display='block';
+  if(e)e.stopPropagation();newsEditIdx=i;newsImgUrl=null;const prev=document.getElementById('nefPrev');prev.style.display='none';prev.src='';document.getElementById('nefImgLbl').style.display='block';
   if(i===-1){document.getElementById('nefH').textContent='Add Article';['nefTitle','nefSource','nefDate','nefCat','nefExc','nefFull','nefLink'].forEach(id=>document.getElementById(id).value='');document.getElementById('nefDel').style.display='none';}
-  else{const n=newsItems[i];document.getElementById('nefH').textContent='Edit Article';document.getElementById('nefTitle').value=n.title;document.getElementById('nefSource').value=n.source;document.getElementById('nefDate').value=n.date;document.getElementById('nefCat').value=n.cat||'';document.getElementById('nefExc').value=n.exc;document.getElementById('nefFull').value=n.full;document.getElementById('nefLink').value=n.link||'';if(n.imgSrc){prev.src=n.imgSrc;prev.style.display='block';document.getElementById('nefImgLbl').style.display='none';}document.getElementById('nefDel').style.display='block';}
+  else{const n=newsItems[i];document.getElementById('nefH').textContent='Edit Article';document.getElementById('nefTitle').value=n.title;document.getElementById('nefSource').value=n.source;document.getElementById('nefDate').value=n.date;document.getElementById('nefCat').value=n.cat||'';document.getElementById('nefExc').value=n.exc;document.getElementById('nefFull').value=n.full;document.getElementById('nefLink').value=n.link||'';if(n.imgUrl){prev.src=n.imgUrl;prev.style.display='block';document.getElementById('nefImgLbl').style.display='none';}document.getElementById('nefDel').style.display='block';}
   document.getElementById('newsEditModal').classList.add('open');document.body.style.overflow='hidden';
 }
 function closeNewsEdit(){document.getElementById('newsEditModal').classList.remove('open');document.body.style.overflow='';}
-function saveNews(){const title=document.getElementById('nefTitle').value.trim();if(!title){alert('Enter a headline.');return;}const d={id:newsEditIdx===-1?newsNextId++:newsItems[newsEditIdx].id,title,source:document.getElementById('nefSource').value.trim()||'Unknown',date:document.getElementById('nefDate').value.trim()||'2025',cat:document.getElementById('nefCat').value.trim()||'News',exc:document.getElementById('nefExc').value.trim(),full:document.getElementById('nefFull').value.trim(),link:document.getElementById('nefLink').value.trim(),icon:'📰',imgSrc:newsImgData||(newsEditIdx>=0?newsItems[newsEditIdx].imgSrc:null)};if(newsEditIdx===-1)newsItems.push(d);else newsItems[newsEditIdx]=d;renderNews();closeNewsEdit();saveNow();}
+function saveNews(){
+  const title=document.getElementById('nefTitle').value.trim();if(!title){alert('Enter a headline.');return;}
+  const d={id:newsEditIdx===-1?newsNextId++:newsItems[newsEditIdx].id,title,source:document.getElementById('nefSource').value.trim()||'Unknown',date:document.getElementById('nefDate').value.trim()||'2025',cat:document.getElementById('nefCat').value.trim()||'News',exc:document.getElementById('nefExc').value.trim(),full:document.getElementById('nefFull').value.trim(),link:document.getElementById('nefLink').value.trim(),icon:'📰',imgUrl:newsImgUrl||(newsEditIdx>=0?newsItems[newsEditIdx].imgUrl:null)};
+  if(newsEditIdx===-1)newsItems.push(d);else newsItems[newsEditIdx]=d;renderNews();closeNewsEdit();saveNow();
+}
 function delNews(){if(!confirm('Delete?'))return;newsItems.splice(newsEditIdx,1);renderNews();closeNewsEdit();saveNow();}
 
 // ══ GOALS ══
@@ -942,28 +1237,31 @@ function renderGoals(){
     grid.appendChild(card);setTimeout(()=>obs.observe(card),10);
   });
 }
-function openGoalEdit(i,e){
-  if(e)e.stopPropagation();goalEditIdx=i;const g=goals[i];
-  document.getElementById('gefTitle').value=g.title;document.getElementById('gefDesc').value=g.desc;document.getElementById('gefArea').value=g.area;document.getElementById('gefStatus').value=g.status;document.getElementById('gefStatusLbl').value=g.statusLbl;
-  document.getElementById('goalEditModal').classList.add('open');document.body.style.overflow='hidden';
-}
+function openGoalEdit(i,e){if(e)e.stopPropagation();goalEditIdx=i;const g=goals[i];document.getElementById('gefTitle').value=g.title;document.getElementById('gefDesc').value=g.desc;document.getElementById('gefArea').value=g.area;document.getElementById('gefStatus').value=g.status;document.getElementById('gefStatusLbl').value=g.statusLbl;document.getElementById('goalEditModal').classList.add('open');document.body.style.overflow='hidden';}
 function closeGoalEdit(){document.getElementById('goalEditModal').classList.remove('open');document.body.style.overflow='';}
 function saveGoal(){goals[goalEditIdx]={...goals[goalEditIdx],title:document.getElementById('gefTitle').value.trim(),desc:document.getElementById('gefDesc').value.trim(),area:document.getElementById('gefArea').value,status:document.getElementById('gefStatus').value,statusLbl:document.getElementById('gefStatusLbl').value.trim()};renderGoals();closeGoalEdit();saveNow();}
 
-// ══ SHARED IMG PREVIEW ══
-function prevImg(pId,lId,input,cb){const f=input.files[0];if(!f)return;const r=new FileReader();r.onload=ev=>{cb(ev.target.result);const p=document.getElementById(pId);p.src=ev.target.result;p.style.display='block';document.getElementById(lId).style.display='none';};r.readAsDataURL(f);}
-
 // ══ CLOSE MODALS ══
-['achEditModal','newsEditModal','roleEditModal','goalEditModal','timelineEditModal'].forEach(id=>{
-  document.getElementById(id).addEventListener('click',e=>{if(e.target===document.getElementById(id)){closeAchEdit();closeNewsEdit();closeRoleEdit();closeGoalEdit();closeTimelineEdit();}});
+['achEditModal','newsEditModal','roleEditModal','goalEditModal','timelineEditModal','carouselItemEditModal'].forEach(id=>{
+  document.getElementById(id).addEventListener('click',e=>{if(e.target===document.getElementById(id)){closeAchEdit();closeNewsEdit();closeRoleEdit();closeGoalEdit();closeTimelineEdit();closeCarouselItemEdit();}});
 });
-document.addEventListener('keydown',e=>{if(e.key==='Escape'){closeView();closeAchEdit();closeNewsEdit();closeRoleEdit();closeGoalEdit();closeTimelineEdit();}});
+document.addEventListener('keydown',e=>{if(e.key==='Escape'){closeView();closeAchEdit();closeNewsEdit();closeRoleEdit();closeGoalEdit();closeTimelineEdit();closeCarouselItemEdit();}});
+
+// Touch/swipe on carousel
+(function(){
+  let sx=0;
+  const feat=document.getElementById('carouselFeatured');
+  feat.addEventListener('touchstart',e=>sx=e.touches[0].clientX,{passive:true});
+  feat.addEventListener('touchend',e=>{const dx=e.changedTouches[0].clientX-sx;if(Math.abs(dx)>50){clearCarouselAuto();goToCarousel(carouselIdx+(dx<0?1:-1));startCarouselAuto();}});
+})();
 
 // ══ INIT ══
 renderCards(campusCards,'campusCards');
 renderCards(offCards,'offCards');
 renderCards(cricketCards,'cricketCards');
 renderAchs();renderNews();renderGoals();renderTimeline();
+buildCarouselStrip();
+startCarouselAuto();
 </script>
 </body>
 </html>
